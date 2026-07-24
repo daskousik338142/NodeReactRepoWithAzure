@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailcatcher
+  namespace: identity
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: mailcatcher } }
+  template:
+    metadata: { labels: { app: mailcatcher } }
+    spec:
+      containers:
+        - name: mailcatcher
+          image: schickling/mailcatcher:latest
+          ports:
+            - { name: smtp, containerPort: 1025 }
+            - { name: http, containerPort: 1080 }
+          resources:
+            requests: { cpu: "50m", memory: "64Mi" }
+            limits:   { cpu: "200m", memory: "128Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailcatcher
+  namespace: identity
+spec:
+  type: ClusterIP
+  selector: { app: mailcatcher }
+  ports:
+    - { name: smtp, port: 1025, targetPort: 1025 }
+    - { name: http, port: 1080, targetPort: 1080 }

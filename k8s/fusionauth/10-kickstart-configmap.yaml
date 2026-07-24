@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fusionauth-kickstart
+  namespace: identity
+data:
+  kickstart.json: |
+    {
+      "variables": {
+        "adminEmail": "admin@example.com",
+        "adminPassword": "ChangeMe!ChangeMe!1",
+        "tenantId": "d7d09513-a3f5-401c-9685-34ab6c552453",
+        "appId":    "3c219e58-ed0e-4b18-ad48-f4f92793ae32",
+        "clientSecret": "super-secret-change-me"
+      },
+      "apiKeys": [ { "key": "kickstart-key-change-me", "description": "kickstart" } ],
+      "requests": [
+        {
+          "method": "POST",
+          "url": "/api/user/registration",
+          "body": {
+            "user": { "email": "#{adminEmail}", "password": "#{adminPassword}" },
+            "registration": { "applicationId": "#{FUSIONAUTH_APPLICATION_ID}", "roles": ["admin"] }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "/api/tenant/#{tenantId}",
+          "body": {
+            "tenant": {
+              "name": "reports",
+              "issuer": "https://auth.reports.example.com"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "/api/application/#{appId}",
+          "body": {
+            "application": {
+              "name": "reports-web",
+              "tenantId": "#{tenantId}",
+              "oauthConfiguration": {
+                "authorizedRedirectURLs": ["https://reports.example.com/auth/callback", "http://localhost:5173/auth/callback"],
+                "logoutURL": "https://reports.example.com/",
+                "clientSecret": "#{clientSecret}",
+                "enabledGrants": ["authorization_code", "refresh_token"],
+                "generateRefreshTokens": true,
+                "requireRegistration": true,
+                "proofKeyForCodeExchangePolicy": "Required"
+              },
+              "jwtConfiguration": {
+                "enabled": true,
+                "timeToLiveInSeconds": 3600,
+                "refreshTokenTimeToLiveInMinutes": 43200
+              }
+            }
+          }
+        }
+      ]
+    }

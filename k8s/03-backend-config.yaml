@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: reports
+data:
+  NODE_ENV: "production"
+  LOG_LEVEL: "info"
+  PORT: "8080"
+  SQL_AUTH: "AzureAD"                     # backend uses workload-identity token
+  SQL_SERVER: "sql-<prefix>-<env>.database.windows.net"
+  SQL_DATABASE: "reportsdb"
+  SQL_ENCRYPT: "true"
+  SQL_TRUST_SERVER_CERT: "false"
+  STORAGE_ACCOUNT: "st<prefix><env>"
+  STORAGE_CONTAINER: "instructions"
+  OIDC_ISSUER: "https://auth.reports.example.com"
+  OIDC_AUDIENCE: "reports-api"
+  OIDC_JWKS_URI: "https://auth.reports.example.com/.well-known/jwks.json"
+  CORS_ORIGINS: "https://reports.example.com"
+  DISABLE_AUTH: "false"

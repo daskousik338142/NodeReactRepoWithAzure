@@ -1,0 +1,80 @@
+<!--
+  Reports API policy (JWT validate + CORS + rate-limit + AFD-only guard).
+  Assumes named-values are configured:
+    FUSIONAUTH_ISSUER      e.g. https://auth.reports.example.com
+    FUSIONAUTH_AUDIENCE    e.g. reports-api
+    FUSIONAUTH_JWKS_URI    e.g. https://auth.reports.example.com/.well-known/jwks.json
+    AFD_ID                 the Front Door profile's frontDoorId
+    SPA_ORIGIN             e.g. https://reports.example.com
+
+  Uploaded via:
+    az apim api policy import --api-id reports-api --xml-path apim/policies/reports-api-policy.xml
+-->
+<policies>
+  <inbound>
+    <base />
+
+    <!-- Reject direct calls that don't come from our Front Door -->
+    <check-header name="X-Azure-FDID" failed-check-httpcode="403"
+                  failed-check-error-message="Direct access forbidden" ignore-case="true">
+      <value>{{AFD_ID}}</value>
+    </check-header>
+
+    <!-- CORS for the SPA origin -->
+    <cors allow-credentials="true">
+      <allowed-origins>
+        <origin>{{SPA_ORIGIN}}</origin>
+      </allowed-origins>
+      <allowed-methods>
+        <method>GET</method>
+        <method>OPTIONS</method>
+      </allowed-methods>
+      <allowed-headers>
+        <header>authorization</header>
+        <header>content-type</header>
+        <header>x-correlation-id</header>
+      </allowed-headers>
+      <expose-headers>
+        <header>x-correlation-id</header>
+      </expose-headers>
+    </cors>
+
+    <!-- Allow health/ready without JWT -->
+    <choose>
+      <when condition="@(context.Operation.Name != "getHealth" && context.Operation.Name != "getReady")">
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401"
+                      failed-validation-error-message="Unauthorized" require-scheme="Bearer">
+          <openid-config url="{{FUSIONAUTH_ISSUER}}/.well-known/openid-configuration" />
+          <audiences>
+            <audience>{{FUSIONAUTH_AUDIENCE}}</audience>
+          </audiences>
+          <issuers>
+            <issuer>{{FUSIONAUTH_ISSUER}}</issuer>
+          </issuers>
+          <required-claims>
+            <claim name="sub" match="any" />
+          </required-claims>
+        </validate-jwt>
+
+        <!-- Per-user rate limit -->
+        <rate-limit-by-key calls="120" renewal-period="60"
+                          counter-key="@((context.Request.Headers.GetValueOrDefault("Authorization",string.Empty)).AsJwt()?.Claims.GetValueOrDefault("sub", context.Request.IpAddress))" />
+      </when>
+    </choose>
+  </inbound>
+
+  <backend>
+    <forward-request timeout="30" />
+  </backend>
+
+  <outbound>
+    <base />
+  </outbound>
+
+  <on-error>
+    <base />
+    <set-header name="x-error-source" exists-action="override">
+      <value>apim</value>
+    </set-header>
+  </on-error>
+</policies>

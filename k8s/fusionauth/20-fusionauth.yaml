@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fusionauth
+  namespace: identity
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: fusionauth } }
+  template:
+    metadata: { labels: { app: fusionauth } }
+    spec:
+      containers:
+        - name: fusionauth
+          image: fusionauth/fusionauth-app:1.51.1
+          ports: [{ containerPort: 9011 }]
+          env:
+            - { name: DATABASE_URL,           value: "jdbc:postgresql://fusionauth-db.identity.svc.cluster.local:5432/fusionauth" }
+            - { name: DATABASE_ROOT_USERNAME, value: "fusionauth" }
+            - { name: DATABASE_ROOT_PASSWORD, value: "fusionauth" }
+            - { name: DATABASE_USERNAME,      value: "fusionauth" }
+            - { name: DATABASE_PASSWORD,      value: "fusionauth" }
+            - { name: FUSIONAUTH_APP_MEMORY,  value: "512M" }
+            - { name: FUSIONAUTH_APP_KICKSTART_FILE, value: "/usr/local/fusionauth/kickstart/kickstart.json" }
+          volumeMounts:
+            - { name: kickstart, mountPath: /usr/local/fusionauth/kickstart, readOnly: true }
+          readinessProbe:
+            httpGet: { path: /api/status, port: 9011 }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests: { cpu: "200m", memory: "512Mi" }
+            limits:   { cpu: "1",    memory: "1Gi" }
+      volumes:
+        - name: kickstart
+          configMap: { name: fusionauth-kickstart }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fusionauth
+  namespace: identity
+spec:
+  type: ClusterIP
+  selector: { app: fusionauth }
+  ports: [{ port: 80, targetPort: 9011 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: fusionauth
+  namespace: identity
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: auth.reports.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: fusionauth
+                port: { number: 80 }

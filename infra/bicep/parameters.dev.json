@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "namePrefix":       { "value": "reptsdev" },
+    "location":         { "value": "eastus2" },
+    "env":              { "value": "dev" },
+    "sqlAdminLogin":    { "value": "sqladmin" },
+    "githubOrg":        { "value": "your-github-org" },
+    "githubRepo":       { "value": "NodeReactRepoWithAzure" },
+    "frontendHostname": { "value": "reports.example.com" },
+    "apiHostname":      { "value": "reports.example.com" }
+  }
+}

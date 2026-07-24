@@ -1,0 +1,24 @@
+# Values for `helm install ingress-nginx ingress-nginx/ingress-nginx -f ...`
+# Configures the controller Service as an internal Azure Load Balancer AND exposes it via
+# a Private Link Service so Front Door Premium can reach it privately.
+controller:
+  replicaCount: 2
+  ingressClassResource:
+    default: true
+  service:
+    externalTrafficPolicy: Local
+    annotations:
+      service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+      # Pin the internal LB IP (must be free inside snet-aks)
+      service.beta.kubernetes.io/azure-load-balancer-ipv4: "10.20.0.250"
+      # Private Link Service (auto-created) — Front Door Premium will attach to this
+      service.beta.kubernetes.io/azure-pls-create: "true"
+      service.beta.kubernetes.io/azure-pls-name: "pls-aks-ingress"
+      service.beta.kubernetes.io/azure-pls-ip-configuration-subnet: "snet-aks"
+      service.beta.kubernetes.io/azure-pls-visibility: "*"
+  config:
+    use-forwarded-headers: "true"
+    proxy-body-size: "10m"
+    ssl-redirect: "false"
+  metrics:
+    enabled: true

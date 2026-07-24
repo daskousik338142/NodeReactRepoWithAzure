@@ -1,0 +1,84 @@
+name: frontend
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'frontend/**'
+      - 'k8s/20-frontend-deployment.yaml'
+      - 'k8s/21-frontend-service.yaml'
+      - 'k8s/30-ingress.yaml'
+      - '.github/workflows/frontend.yml'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint --if-present
+      - run: npm run build
+
+  docker-and-deploy:
+    needs: build-test
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      IMAGE: ${{ vars.ACR_NAME }}.azurecr.io/${{ vars.IMAGE_REPO_FRONTEND }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: ACR login
+        run: az acr login -n ${{ vars.ACR_NAME }}
+
+      - name: Build & push image (with build-time env for Vite)
+        run: |
+          docker build \
+            --build-arg VITE_API_BASE_URL="" \
+            --build-arg VITE_OIDC_AUTHORITY="${{ vars.VITE_OIDC_AUTHORITY }}" \
+            --build-arg VITE_OIDC_CLIENT_ID="${{ vars.VITE_OIDC_CLIENT_ID }}" \
+            --build-arg VITE_OIDC_REDIRECT_URI="${{ vars.VITE_OIDC_REDIRECT_URI }}" \
+            --build-arg VITE_OIDC_POST_LOGOUT_REDIRECT_URI="${{ vars.VITE_OIDC_POST_LOGOUT_REDIRECT_URI }}" \
+            -t "$IMAGE" frontend
+          docker push "$IMAGE"
+
+      - name: Get AKS credentials
+        run: |
+          az aks get-credentials -g ${{ vars.AZURE_RG }} -n ${{ vars.AKS_NAME }} --overwrite-existing
+
+      - name: Apply ingress + service
+        run: |
+          kubectl -n ${{ vars.AKS_NAMESPACE }} apply -f k8s/00-namespace.yaml
+          kubectl -n ${{ vars.AKS_NAMESPACE }} apply -f k8s/21-frontend-service.yaml
+          kubectl -n ${{ vars.AKS_NAMESPACE }} apply -f k8s/30-ingress.yaml
+
+      - name: Roll out new frontend image
+        run: |
+          kubectl -n ${{ vars.AKS_NAMESPACE }} set image deploy/frontend frontend="$IMAGE" \
+            || (kubectl -n ${{ vars.AKS_NAMESPACE }} apply -f k8s/20-frontend-deployment.yaml \
+                && kubectl -n ${{ vars.AKS_NAMESPACE }} set image deploy/frontend frontend="$IMAGE")
+          kubectl -n ${{ vars.AKS_NAMESPACE }} rollout status deploy/frontend --timeout=5m

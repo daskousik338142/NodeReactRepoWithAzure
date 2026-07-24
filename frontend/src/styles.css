@@ -1,0 +1,92 @@
+:root {
+  --bg: #f5f6f8;
+  --panel: #ffffff;
+  --border: #e3e5eb;
+  --text: #1c1e21;
+  --muted: #6b7280;
+  --accent: #0b5fff;
+  --accent-hover: #0847c1;
+  --danger: #b3261e;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app { display: flex; height: 100vh; }
+
+.sidebar {
+  width: 240px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0;
+}
+.sidebar h1 { font-size: 16px; margin: 0 16px 16px; }
+.sidebar nav a {
+  display: block;
+  padding: 10px 16px;
+  color: var(--text);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+.sidebar nav a.active {
+  border-left-color: var(--accent);
+  background: #eef3ff;
+  color: var(--accent);
+  font-weight: 600;
+}
+.sidebar .user {
+  margin-top: auto;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+.sidebar button {
+  margin-top: 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.content { flex: 1; overflow: auto; padding: 24px; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+th { background: #fafbfc; font-weight: 600; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.error { color: var(--danger); }
+.muted { color: var(--muted); }
+
+.pdf-list { list-style: none; padding: 0; margin: 0; }
+.pdf-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.pdf-list a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.pdf-list a:hover { text-decoration: underline; }
+
+.spinner { color: var(--muted); font-style: italic; }

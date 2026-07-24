@@ -1,0 +1,99 @@
+openapi: 3.0.3
+info:
+  title: Reports API
+  description: Backend API for the Reports application (compensation + instructions).
+  version: "1.0.0"
+servers:
+  - url: https://reports.example.com/api
+    description: Public (via Front Door → APIM → AKS)
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness probe
+      security: []
+      responses:
+        "200": { description: OK }
+  /ready:
+    get:
+      operationId: getReady
+      summary: Readiness probe (checks SQL)
+      security: []
+      responses:
+        "200": { description: Ready }
+        "503": { description: Not ready }
+  /compensation:
+    get:
+      operationId: listCompensation
+      summary: List current compensation for all employees
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/CompensationRow" }
+        "401": { description: Unauthorized }
+  /instructions:
+    get:
+      operationId: listInstructions
+      summary: List instruction PDFs
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/InstructionFile" }
+  /instructions/{name}:
+    get:
+      operationId: downloadInstruction
+      summary: Download an instruction PDF
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[A-Za-z0-9._-]+\\.pdf$" }
+      responses:
+        "200":
+          description: PDF stream
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+        "404": { description: Not found }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CompensationRow:
+      type: object
+      properties:
+        EmployeeId:        { type: integer }
+        FullName:          { type: string }
+        Department:        { type: string }
+        JobTitle:          { type: string }
+        EffectiveDate:     { type: string, format: date }
+        BaseSalary:        { type: number }
+        Bonus:             { type: number }
+        StockGrantValue:   { type: number }
+        TotalCompensation: { type: number }
+        Currency:          { type: string }
+        PayGrade:          { type: string, nullable: true }
+    InstructionFile:
+      type: object
+      properties:
+        name:         { type: string }
+        sizeBytes:    { type: integer }
+        lastModified: { type: string, format: date-time }
