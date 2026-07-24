@@ -7,6 +7,11 @@ on:
       - 'infra/**'
       - '.github/workflows/infra.yml'
   workflow_dispatch:
+    inputs:
+      env:
+        description: 'Environment (dev|prod)'
+        required: true
+        default: 'prod'
   pull_request:
     branches: [ main ]
     paths: [ 'infra/**' ]
@@ -18,6 +23,8 @@ permissions:
 jobs:
   what-if:
     runs-on: ubuntu-latest
+    env:
+      PARAM_FILE: infra/bicep/parameters.${{ github.event.inputs.env || 'prod' }}.json
     steps:
       - uses: actions/checkout@v4
       - uses: azure/login@v2
@@ -30,13 +37,15 @@ jobs:
           az deployment sub what-if \
             --location eastus2 \
             --template-file infra/bicep/main.bicep \
-            --parameters infra/bicep/parameters.dev.json
+            --parameters "$PARAM_FILE"
 
   deploy:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: what-if
     runs-on: ubuntu-latest
     environment: production
+    env:
+      PARAM_FILE: infra/bicep/parameters.${{ github.event.inputs.env || 'prod' }}.json
     steps:
       - uses: actions/checkout@v4
       - uses: azure/login@v2
@@ -49,4 +58,4 @@ jobs:
           az deployment sub create \
             --location eastus2 \
             --template-file infra/bicep/main.bicep \
-            --parameters infra/bicep/parameters.dev.json
+            --parameters "$PARAM_FILE"

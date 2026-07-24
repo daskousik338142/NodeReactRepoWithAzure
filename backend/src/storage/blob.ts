@@ -6,7 +6,8 @@ let client: BlobServiceClient | null = null;
 
 export function getBlobService(): BlobServiceClient {
   if (client) return client;
-  const url = `https://${config.storage.account}.blob.core.windows.net`;
+  const url = config.storage.endpointOverride
+    ?? `https://${config.storage.account}.blob.core.windows.net`;
   if (config.storage.accountKey) {
     const cred = new StorageSharedKeyCredential(config.storage.account, config.storage.accountKey);
     client = new BlobServiceClient(url, cred);
@@ -18,4 +19,9 @@ export function getBlobService(): BlobServiceClient {
 
 export function getContainer() {
   return getBlobService().getContainerClient(config.storage.container);
+}
+
+/** Ensure the container exists (safe to call on every startup). */
+export async function ensureContainer(): Promise<void> {
+  await getContainer().createIfNotExists();
 }

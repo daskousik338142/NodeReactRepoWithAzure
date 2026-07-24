@@ -1,0 +1,41 @@
+services:
+  # Azure SQL Edge — same T-SQL surface as Azure SQL, runs on x86 + ARM
+  sql:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    container_name: reports-sql
+    environment:
+      ACCEPT_EULA: "1"
+      MSSQL_SA_PASSWORD: "LocalDev!Pass123"     # dev-only
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'LocalDev!Pass123' -Q 'SELECT 1' || exit 1"
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  # Azurite — Azure Blob Storage emulator
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    container_name: reports-azurite
+    command: >
+      azurite-blob
+      --blobHost 0.0.0.0
+      --blobPort 10000
+      --location /data
+      --loose
+      --skipApiVersionCheck
+    ports:
+      - "10000:10000"
+    volumes:
+      - azurite-data:/data
+
+volumes:
+  sql-data:
+  azurite-data:

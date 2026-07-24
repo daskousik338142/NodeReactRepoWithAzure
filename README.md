@@ -42,6 +42,8 @@ docs/                Step-by-step setup & operations guides
 9. [docs/09-local-dev.md](docs/09-local-dev.md)
 10. [docs/10-operations-runbook.md](docs/10-operations-runbook.md)
 
+> **Going to production?** Follow the single-page runbook: [docs/11-production-deployment.md](docs/11-production-deployment.md).
+
 ## Quick start (local dev)
 
 ```powershell

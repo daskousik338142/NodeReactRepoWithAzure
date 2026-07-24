@@ -4,15 +4,18 @@ import { SideMenu } from './components/SideMenu';
 import { CompensationReport } from './pages/CompensationReport';
 import { Instructions } from './pages/Instructions';
 
+const AUTH_DISABLED = import.meta.env.VITE_DISABLE_AUTH === 'true';
+
 export default function App() {
   const auth = useAuth();
 
-  if (auth.isLoading) return <div className="spinner">Signing you in…</div>;
-  if (auth.error) return <div className="error">Auth error: {auth.error.message}</div>;
-
-  if (!auth.isAuthenticated) {
-    void auth.signinRedirect();
-    return <div className="spinner">Redirecting to sign-in…</div>;
+  if (!AUTH_DISABLED) {
+    if (auth.isLoading) return <div className="spinner">Signing you in…</div>;
+    if (auth.error) return <div className="error">Auth error: {auth.error.message}</div>;
+    if (!auth.isAuthenticated) {
+      void auth.signinRedirect();
+      return <div className="spinner">Redirecting to sign-in…</div>;
+    }
   }
 
   return (

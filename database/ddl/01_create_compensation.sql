@@ -4,8 +4,10 @@
 IF SCHEMA_ID('reports') IS NULL EXEC('CREATE SCHEMA reports');
 GO
 
-IF OBJECT_ID('reports.Employee', 'U') IS NOT NULL DROP TABLE reports.Employee;
+-- Drop in dependency order: view -> child table (Compensation) -> parent (Employee)
+IF OBJECT_ID('reports.vw_CurrentCompensation', 'V') IS NOT NULL DROP VIEW reports.vw_CurrentCompensation;
 IF OBJECT_ID('reports.Compensation', 'U') IS NOT NULL DROP TABLE reports.Compensation;
+IF OBJECT_ID('reports.Employee', 'U') IS NOT NULL DROP TABLE reports.Employee;
 GO
 
 CREATE TABLE reports.Employee (

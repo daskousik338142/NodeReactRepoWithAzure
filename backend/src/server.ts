@@ -8,6 +8,14 @@ import { logger } from './logger';
 import { compensationRouter } from './routes/compensation';
 import { instructionsRouter } from './routes/instructions';
 import { getPool } from './db/sql';
+import { ensureContainer } from './storage/blob';
+
+// Refuse to start with auth disabled in a non-dev environment.
+if (config.auth.disabled && config.env !== 'development') {
+  // eslint-disable-next-line no-console
+  console.error('FATAL: DISABLE_AUTH=true is only allowed when NODE_ENV=development');
+  process.exit(1);
+}
 
 const app = express();
 
@@ -56,6 +64,11 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 const server = app.listen(config.port, () => {
   logger.info({ port: config.port, env: config.env }, 'reports-backend listening');
 });
+
+// Best-effort blob container bootstrap — logs a warning if it fails (won't crash the API).
+ensureContainer()
+  .then(() => logger.info({ container: 'instructions' }, 'blob container ready'))
+  .catch((err) => logger.warn({ err }, 'ensureContainer failed'));
 
 // Graceful shutdown
 function shutdown(signal: string) {

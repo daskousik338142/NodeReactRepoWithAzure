@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+data:
+  # Prod: strict authentication + AAD to SQL via workload identity
+  DISABLE_AUTH: "false"
+  SQL_AUTH: "AzureAD"
+  SQL_SERVER: PLACEHOLDER_SQL_SERVER_FQDN
+  SQL_DATABASE: "reportsdb"
+  SQL_ENCRYPT: "true"
+  SQL_TRUST_SERVER_CERT: "false"
+  STORAGE_ACCOUNT: PLACEHOLDER_STORAGE_ACCOUNT
+  STORAGE_CONTAINER: "instructions"
+  OIDC_ISSUER: PLACEHOLDER_OIDC_ISSUER
+  OIDC_AUDIENCE: PLACEHOLDER_OIDC_AUDIENCE
+  OIDC_JWKS_URI: PLACEHOLDER_OIDC_JWKS_URI
+  CORS_ORIGINS: PLACEHOLDER_SPA_ORIGIN

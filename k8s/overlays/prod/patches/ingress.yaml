@@ -1,0 +1,22 @@
+# Uses the real public host that Front Door will forward with.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: reports
+spec:
+  rules:
+    - host: PLACEHOLDER_FRONTEND_HOSTNAME
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port: { number: 80 }
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port: { number: 80 }

@@ -23,6 +23,8 @@ coverage/
 # Azure
 .azure/
 *.parameters.local.json
+.prod-context.json
+.dev-context.json
 
 # Docker
 *.pid

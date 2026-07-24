@@ -68,15 +68,14 @@ jobs:
             -n ${{ vars.AKS_NAME }} \
             --overwrite-existing
 
-      - name: Apply config + service (idempotent)
+      - name: Set image tag in kustomize overlay
+        working-directory: k8s/overlays/prod
         run: |
-          kubectl -n ${{ vars.AKS_NAMESPACE }} apply -f k8s/00-namespace.yaml
-          kubectl -n ${{ vars.AKS_NAMESPACE }} apply -f k8s/03-backend-config.yaml
-          kubectl -n ${{ vars.AKS_NAMESPACE }} apply -f k8s/11-backend-service.yaml
+          sed -i "s|newTag: PLACEHOLDER_SHA|newTag: ${{ github.sha }}|g" kustomization.yaml
+          sed -i "s|newName: PLACEHOLDER_ACR.azurecr.io/reports/backend|newName: ${{ vars.ACR_NAME }}.azurecr.io/reports/backend|g" kustomization.yaml
+          sed -i "s|newName: PLACEHOLDER_ACR.azurecr.io/reports/frontend|newName: ${{ vars.ACR_NAME }}.azurecr.io/reports/frontend|g" kustomization.yaml
 
-      - name: Roll out new backend image
+      - name: Deploy backend via kustomize
         run: |
-          kubectl -n ${{ vars.AKS_NAMESPACE }} set image deploy/backend backend="$IMAGE" \
-            || (kubectl -n ${{ vars.AKS_NAMESPACE }} apply -f k8s/10-backend-deployment.yaml \
-                && kubectl -n ${{ vars.AKS_NAMESPACE }} set image deploy/backend backend="$IMAGE")
+          kubectl apply --load-restrictor=LoadRestrictionsNone -k k8s/overlays/prod
           kubectl -n ${{ vars.AKS_NAMESPACE }} rollout status deploy/backend --timeout=5m

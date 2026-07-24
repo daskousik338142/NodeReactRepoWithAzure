@@ -35,5 +35,7 @@ export const config = {
     account: required('STORAGE_ACCOUNT'),
     container: required('STORAGE_CONTAINER'),
     accountKey: process.env.STORAGE_ACCOUNT_KEY,
+    // Optional override for emulators (Azurite): http://127.0.0.1:10000/devstoreaccount1
+    endpointOverride: process.env.AZURITE_BLOB_ENDPOINT,
   },
 } as const;
