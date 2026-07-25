@@ -8,7 +8,7 @@ targetScope = 'subscription'
 param namePrefix string
 
 @description('Azure region for all resources.')
-param location string = 'eastus2'
+param location string = 'eastus'
 
 @description('Environment tag (dev, test, prod).')
 @allowed([ 'dev', 'test', 'prod' ])
